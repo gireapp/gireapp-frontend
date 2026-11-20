@@ -306,6 +306,9 @@ describe("RegisterForm — step 4 summary", () => {
 
     expect(screen.getByText("Almost there, TOBI")).toBeInTheDocument();
     expect(screen.queryByText(/all set/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Review your details and click/i),
+    ).toBeInTheDocument();
   });
 
   it("summarises the chosen track and department", async () => {
@@ -367,5 +370,27 @@ describe("RegisterForm — step 4 summary", () => {
     expect(formData.get("department")).toBe("Science");
     expect(formData.get("level")).toBe("SS3");
     expect(formData.get("dateOfBirth")).toBe(ADULT_DOB);
+  });
+
+  it("disables the submit button during submission to prevent multiple clicks", async () => {
+    let resolveAction!: (value: unknown) => void;
+    registerActionMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveAction = resolve;
+      }),
+    );
+
+    const user = userEvent.setup({ delay: null });
+    render(<RegisterForm />);
+    await reachSummary(user);
+
+    const submitBtn = screen.getByRole("button", { name: "Create account" });
+    await user.click(submitBtn);
+
+    expect(submitBtn).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeDisabled();
+
+    resolveAction({ success: false, error: "Submission failed" });
+    await waitFor(() => expect(submitBtn).not.toBeDisabled());
   });
 });
