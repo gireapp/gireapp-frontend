@@ -12,6 +12,14 @@ const INDIGO_300 = "#A5B4FC";
 const CORAL_500 = "#F97316";
 const TRACKS = ["Secondary", "Tertiary", "Professional"];
 
+// Plus Jakarta Sans spaces its punctuation through GPOS kerning, which the
+// image renderer ignores, so "Time." would otherwise render as "Time .".
+const PUNCTUATION_KERNING = "-0.12em";
+
+function Kerned({ mark }: { mark: string }) {
+  return <span style={{ marginLeft: PUNCTUATION_KERNING }}>{mark}</span>;
+}
+
 /** The card shown when a GIREAPP link is shared on WhatsApp, X or LinkedIn. */
 export default async function OpenGraphImage() {
   const [mark, bold, medium] = await Promise.all([
@@ -52,9 +60,13 @@ export default async function OpenGraphImage() {
           }}
         >
           <div style={{ display: "flex" }}>
-            Get It&nbsp;<span style={{ color: CORAL_500 }}>Right</span>,
+            Get It&nbsp;<span style={{ color: CORAL_500 }}>Right</span>
+            <Kerned mark="," />
           </div>
-          <div style={{ display: "flex" }}>The First Time.</div>
+          <div style={{ display: "flex" }}>
+            The First Time
+            <Kerned mark="." />
+          </div>
         </div>
         <div style={{ fontSize: 34, fontWeight: 500, color: INDIGO_300 }}>
           Enabling Academic Excellence Across Africa
