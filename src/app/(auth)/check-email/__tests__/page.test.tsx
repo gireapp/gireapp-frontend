@@ -33,9 +33,8 @@ describe("CheckEmailPage", () => {
       screen.getByRole("heading", { name: "Account created successfully!" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Your account has been created successfully\./i),
+      screen.getByText(/We sent a verification link to test@example\.com/),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("test@example.com").length).toBeGreaterThan(0);
   });
 
   it("falls back to generic inbox prompt when no pending email is stored", async () => {
@@ -48,7 +47,7 @@ describe("CheckEmailPage", () => {
       screen.getByRole("heading", { name: "Check your inbox" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/Your account has been created successfully\./i),
+      screen.queryByText(/Account created successfully/i),
     ).not.toBeInTheDocument();
   });
 });
