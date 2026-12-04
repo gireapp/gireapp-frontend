@@ -36,11 +36,17 @@ describe("CookieConsent", () => {
     expect(screen.getByText("We value your privacy")).toBeInTheDocument();
   });
 
-  it("names NDPR and POPIA in the disclosure", () => {
+  // The banner must not claim more than the privacy notice does.
+  it("discloses only the sign-in cookie and links the privacy notice", () => {
     render(<CookieConsent />);
     revealBanner();
 
-    expect(screen.getByText(/NDPR and POPIA guidelines/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/one essential cookie to keep you signed in/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Privacy notice" }),
+    ).toHaveAttribute("href", "/privacy");
   });
 
   it.each(["accepted", "declined"])(

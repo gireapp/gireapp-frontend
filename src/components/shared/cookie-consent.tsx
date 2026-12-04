@@ -45,10 +45,8 @@ export function CookieConsent() {
             We value your privacy
           </h3>
           <p className="text-xs md:text-sm text-muted-foreground leading-snug md:leading-relaxed">
-            We use cookies to enhance your learning experience, analyze site
-            traffic, and support our gamification engine. By clicking
-            &quot;Accept&quot;, you consent to our use of cookies in accordance
-            with NDPR and POPIA guidelines.{" "}
+            We use one essential cookie to keep you signed in. We don&apos;t use
+            analytics yet; if we add them, they will only run if you accept.{" "}
             <Link
               href="/privacy"
               className="underline text-foreground hover:text-primary"

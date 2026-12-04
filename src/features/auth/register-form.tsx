@@ -10,7 +10,6 @@ import type { ApiResponse } from "@gireapp/shared";
 import { calculateAge, DEPARTMENTS } from "@gireapp/shared";
 import { toast } from "sonner";
 import { z } from "zod";
-import { cn } from "@/lib/utils";
 
 const initialState: ApiResponse = { success: false };
 
@@ -300,8 +299,6 @@ export function RegisterForm() {
     registerAction,
     initialState,
   );
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const isBusy = isPending || isSubmitting;
 
   const [step, setStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
@@ -459,23 +456,12 @@ export function RegisterForm() {
       toast.error("Please select your department and class/level to continue.");
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    if (step < 4 || isBusy) {
-      e.preventDefault();
-      return;
-    }
-    setIsSubmitting(true);
+  const preventSubmitBeforeReview = (e: React.FormEvent<HTMLFormElement>) => {
+    if (step < 4) e.preventDefault();
   };
 
   useEffect(() => {
-    if (!isPending && isSubmitting) {
-      setIsSubmitting(false);
-    }
-  }, [isPending, isSubmitting]);
-
-  useEffect(() => {
     if (state.error) {
-      setIsSubmitting(false);
       toast.error(state.error);
     }
   }, [state]);
@@ -515,7 +501,7 @@ export function RegisterForm() {
 
       <form
         action={formAction}
-        onSubmit={handleSubmit}
+        onSubmit={preventSubmitBeforeReview}
         className="w-full relative"
       >
         {/* Hidden inputs to pass data collected across steps to the final Server Action.
@@ -940,14 +926,10 @@ export function RegisterForm() {
             <div className="flex gap-4 mt-2">
               <button
                 type="submit"
-                disabled={isBusy}
-                aria-disabled={isBusy}
-                className={cn(
-                  "flex-1 flex items-center justify-center gap-2 h-[54px] lg:h-[56px] bg-coral-500 text-indigo-50 rounded-lg text-[16px] lg:text-[20px] font-heading font-bold hover:bg-coral-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
-                  isBusy && "pointer-events-none cursor-not-allowed opacity-50",
-                )}
+                disabled={isPending}
+                className="flex-1 flex items-center justify-center gap-2 h-[54px] lg:h-[56px] bg-coral-500 text-indigo-50 rounded-lg text-[16px] lg:text-[20px] font-heading font-bold hover:bg-coral-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isBusy ? (
+                {isPending ? (
                   <>
                     <Loader2
                       className="w-5 h-5 animate-spin"
@@ -962,12 +944,8 @@ export function RegisterForm() {
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                disabled={isBusy}
-                aria-disabled={isBusy}
-                className={cn(
-                  "flex-1 flex items-center justify-center h-[54px] lg:h-[56px] border border-indigo-800 text-indigo-800 rounded-lg text-[16px] lg:text-[20px] font-heading font-bold hover:bg-indigo-50 transition-colors disabled:opacity-50",
-                  isBusy && "pointer-events-none cursor-not-allowed opacity-50",
-                )}
+                disabled={isPending}
+                className="flex-1 flex items-center justify-center h-[54px] lg:h-[56px] border border-indigo-800 text-indigo-800 rounded-lg text-[16px] lg:text-[20px] font-heading font-bold hover:bg-indigo-50 transition-colors disabled:opacity-50"
               >
                 Edit
               </button>
