@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 import { AuthPageHeader } from "@/components/shared/auth-page-header";
 import { ResendVerificationPanel } from "@/features/auth/resend-verification-panel";
 import { getPendingVerificationEmail } from "@/lib/pending-verification";
@@ -43,7 +44,7 @@ export default async function CheckEmailPage() {
   return (
     <div className="w-full max-w-[490px] mx-auto flex flex-col gap-8 lg:min-h-[calc(100vh-200px)] justify-center">
       <AuthPageHeader
-        title="Check your inbox"
+        title={email ? "Account created successfully!" : "Check your inbox"}
         subtitle={
           email
             ? `We sent a verification link to ${email}. Open it to activate your account.`
@@ -54,6 +55,22 @@ export default async function CheckEmailPage() {
       />
 
       <div className="flex flex-col gap-6 p-6 bg-white/80 border border-indigo-200 rounded-lg">
+        {email && (
+          <div
+            role="status"
+            className="flex items-start gap-3 p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900"
+          >
+            <CheckCircle2
+              className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <p className="text-[13px] lg:text-[14px] font-sans leading-relaxed">
+              Your account has been created successfully. A verification link
+              was sent to <span className="font-semibold">{email}</span>.
+            </p>
+          </div>
+        )}
+
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 shrink-0 rounded-full bg-indigo-50 flex items-center justify-center">
             <MailIcon />
