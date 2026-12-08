@@ -300,7 +300,6 @@ export function RegisterForm() {
     initialState,
   );
 
-  // Multi-step state
   const [step, setStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -457,20 +456,20 @@ export function RegisterForm() {
       toast.error("Please select your department and class/level to continue.");
   };
 
+  const preventSubmitBeforeReview = (e: React.FormEvent<HTMLFormElement>) => {
+    if (step < 4) e.preventDefault();
+  };
+
   useEffect(() => {
-    // On success the server action sets the session and redirects to the dashboard,
-    // so only errors surface here.
     if (state.error) {
       toast.error(state.error);
     }
   }, [state]);
 
-  // Step 4 renders its own centered layout, so it has no entry here.
   const heading = STEP_HEADINGS[step];
 
   return (
     <div className="flex w-full flex-col">
-      {/* Mobile Progress Bar (hidden on desktop) */}
       <div className="lg:hidden w-full flex justify-center items-center py-2 mb-6 relative">
         <div className="relative flex items-center justify-between w-[102px]">
           <div className="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] w-full bg-indigo-200 rounded-full" />
@@ -489,7 +488,6 @@ export function RegisterForm() {
         </div>
       </div>
 
-      {/* Dynamic Header (steps 1-3; step 4 has its own centered layout) */}
       {heading && (
         <AuthPageHeader
           title={heading.title}
@@ -501,8 +499,11 @@ export function RegisterForm() {
         />
       )}
 
-      {/* Form Content */}
-      <form action={formAction} className="w-full relative">
+      <form
+        action={formAction}
+        onSubmit={preventSubmitBeforeReview}
+        className="w-full relative"
+      >
         {/* Hidden inputs to pass data collected across steps to the final Server Action.
             The password fields are only mounted on the submit step (4) to keep them
             out of the DOM for the rest of the flow. */}
@@ -867,12 +868,8 @@ export function RegisterForm() {
           </div>
         )}
 
-        {/* STEP 4: Review & Confirm */}
         {step === 4 && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 ease-out flex flex-col gap-6">
-            {/* Nothing exists yet at this point — the account is created on submit
-                and only becomes usable once the emailed link is opened. The
-                celebration lives on the verification screen, where it is true. */}
             <div className="flex flex-col gap-1 text-center">
               <h2 className="text-[20px] lg:text-[24px] font-heading font-bold text-indigo-950">
                 {values.name.trim()
@@ -880,7 +877,9 @@ export function RegisterForm() {
                   : "Almost there"}
               </h2>
               <p className="text-[14px] lg:text-[16px] font-sans text-indigo-950 break-words">
-                Check your details below. We&apos;ll send a verification link to{" "}
+                Review your details and click{" "}
+                <span className="font-semibold">Create account</span> to
+                complete registration. We&apos;ll send a verification link to{" "}
                 <span className="font-bold">{values.email}</span> to activate
                 your account.
               </p>
@@ -936,7 +935,7 @@ export function RegisterForm() {
                       className="w-5 h-5 animate-spin"
                       aria-hidden="true"
                     />{" "}
-                    Creating...
+                    Creating account...
                   </>
                 ) : (
                   "Create account"

@@ -43,7 +43,7 @@ export default async function CheckEmailPage() {
   return (
     <div className="w-full max-w-[490px] mx-auto flex flex-col gap-8 lg:min-h-[calc(100vh-200px)] justify-center">
       <AuthPageHeader
-        title="Check your inbox"
+        title={email ? "Account created successfully!" : "Check your inbox"}
         subtitle={
           email
             ? `We sent a verification link to ${email}. Open it to activate your account.`
