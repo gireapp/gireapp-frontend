@@ -4,23 +4,31 @@
 // ─────────────────────────────────────────────────
 
 import { getSession } from "@/lib/session";
+import { STUDENT_PREVIEW_HOME, isStaffRole } from "@/lib/roles";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Clock } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { serverApiClient, ApiError } from "@/lib/api-client";
-import { API_PATHS } from "@gireapp/shared";
-import type { CourseListItem } from "@gireapp/shared";
+import { ACADEMIC_LEVELS, API_PATHS } from "@gireapp/shared";
+import type { AcademicLevel, CourseListItem } from "@gireapp/shared";
+import { TRACK_LABELS } from "@/features/admin/track-labels";
+import { cn } from "@/lib/utils";
 
 export const metadata = {
   title: "Browse Courses | GIREAPP",
 };
 
-async function getCourses(): Promise<CourseListItem[]> {
+/** `track` narrows the list for staff only; the backend ignores it otherwise. */
+async function getCourses(
+  track: AcademicLevel | null,
+): Promise<CourseListItem[]> {
   try {
     const { data } = await serverApiClient<CourseListItem[]>(
-      API_PATHS.COURSES.LIST,
+      track
+        ? `${API_PATHS.COURSES.LIST}?level=${track}`
+        : API_PATHS.COURSES.LIST,
     );
     return Array.isArray(data) ? data : [];
   } catch (error) {
@@ -31,25 +39,37 @@ async function getCourses(): Promise<CourseListItem[]> {
   }
 }
 
-export default async function CoursesPage() {
+export default async function CoursesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ level?: string | string[] }>;
+}) {
   const session = await getSession();
   if (!session) redirect("/login");
 
   const { academicLevel, department } = session;
 
-  // If onboarding is incomplete, redirect
-  if (!academicLevel || !department) redirect("/onboarding");
+  const preview = isStaffRole(session.role);
 
-  const courses = await getCourses();
+  // If onboarding is incomplete, redirect
+  if (!preview && (!academicLevel || !department)) redirect("/onboarding");
+
+  const { level } = await searchParams;
+  const track = preview
+    ? (ACADEMIC_LEVELS.find((option) => option === level) ?? null)
+    : null;
+  const courses = await getCourses(track);
 
   return (
     <div className="space-y-8 animate-fade-in">
       <div className="space-y-3">
         <h1 className="text-h2 text-foreground">Available Courses</h1>
         <p className="text-body text-muted-foreground">
-          Courses tailored for {academicLevel.toLowerCase()} students in{" "}
-          {department}.
+          {preview
+            ? "Published courses only. Students see just the ones for their own track and department."
+            : `Courses tailored for ${academicLevel?.toLowerCase()} students in ${department}.`}
         </p>
+        {preview && <TrackFilter current={track} />}
       </div>
 
       {courses.length === 0 ? (
@@ -65,15 +85,16 @@ export default async function CoursesPage() {
               No courses available yet
             </h3>
             <p className="text-body-sm text-muted-foreground max-w-sm">
-              We are working hard to bring you the best content. Check back soon
-              for new courses in {department}.
+              {preview
+                ? "Courses appear here once they are published."
+                : `We are working hard to bring you the best content. Check back soon for new courses in ${department}.`}
             </p>
           </CardContent>
         </Card>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {courses.map((course) => {
-            const isEnrolled = course.isEnrolled;
+            const isEnrolled = !preview && course.isEnrolled;
             const progress = isEnrolled ? Math.round(course.progress * 100) : 0;
             const totalLessons = course.lessonCount;
 
@@ -153,5 +174,36 @@ export default async function CoursesPage() {
         </div>
       )}
     </div>
+  );
+}
+
+function TrackFilter({ current }: { current: AcademicLevel | null }) {
+  const options = [
+    { track: null, label: "All tracks", href: STUDENT_PREVIEW_HOME },
+    ...ACADEMIC_LEVELS.map((track) => ({
+      track,
+      label: TRACK_LABELS[track],
+      href: `${STUDENT_PREVIEW_HOME}?level=${track}`,
+    })),
+  ];
+
+  return (
+    <nav aria-label="Filter by track" className="flex flex-wrap gap-2">
+      {options.map(({ track, label, href }) => (
+        <Link
+          key={label}
+          href={href}
+          aria-current={track === current ? "true" : undefined}
+          className={cn(
+            "rounded-full border border-indigo-800 px-4 py-1.5 font-sans text-[14px] transition-colors",
+            track === current
+              ? "bg-indigo-800 text-indigo-50"
+              : "text-indigo-950 hover:bg-indigo-100",
+          )}
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
   );
 }

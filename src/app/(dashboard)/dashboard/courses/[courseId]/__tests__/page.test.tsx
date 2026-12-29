@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { CourseDetail } from "@gireapp/shared";
 
 const { redirectMock, notFoundMock, getSessionMock, serverApiClientMock } =
@@ -71,6 +72,56 @@ describe("CourseOverviewPage", () => {
     );
 
     await expect(render()).rejects.toThrow("notFound");
+  });
+
+  it("lets staff open lessons without enrolling, but not quizzes", async () => {
+    getSessionMock.mockResolvedValue({
+      userId: "admin-1",
+      role: "ADMIN",
+      academicLevel: null,
+      department: null,
+    });
+    serverApiClientMock.mockResolvedValue({
+      data: {
+        ...ARTS_COURSE,
+        isEnrolled: false,
+        progress: 0,
+        modules: [
+          {
+            id: "module-1",
+            title: "Module 1",
+            order: 0,
+            lessons: [
+              {
+                id: "lesson-1",
+                title: "Poetry",
+                contentType: "TEXT",
+                estimatedMinutes: 5,
+                order: 0,
+                isCompleted: false,
+              },
+            ],
+          },
+        ],
+        quizzes: [
+          {
+            id: "quiz-1",
+            title: "Poetry quiz",
+            difficulty: null,
+            timeLimitMin: 10,
+            questionCount: 2,
+            history: { attemptCount: 0, bestScore: null, passed: false },
+          },
+        ],
+      },
+      status: 200,
+    });
+
+    const html = renderToStaticMarkup(await render());
+
+    expect(html).toContain("/dashboard/courses/course-1/lessons/lesson-1");
+    expect(html).toContain("Poetry quiz");
+    expect(html).not.toContain("/dashboard/quizzes/");
   });
 
   it("sends a signed-out visitor to login", async () => {

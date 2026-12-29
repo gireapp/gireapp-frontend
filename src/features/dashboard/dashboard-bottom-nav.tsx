@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
+  PREVIEW_NAV_ITEMS,
   getBottomNavItems,
   homeHref,
   isNavItemActive,
@@ -12,11 +13,14 @@ import {
 /** Figma mobile: 53px indigo-800 bar, five 40px targets, icon over a 12px label. */
 export function DashboardBottomNav({
   academicLevel,
+  preview = false,
 }: {
   academicLevel: string | null;
+  /** Staff viewing as a student. */
+  preview?: boolean;
 }) {
   const pathname = usePathname();
-  const items = getBottomNavItems(academicLevel);
+  const items = preview ? PREVIEW_NAV_ITEMS : getBottomNavItems(academicLevel);
   const home = homeHref(academicLevel);
 
   return (

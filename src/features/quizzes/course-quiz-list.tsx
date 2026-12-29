@@ -6,16 +6,25 @@ import type { CourseQuizSummary } from "@gireapp/shared";
 export function CourseQuizList({
   quizzes,
   isEnrolled,
+  preview = false,
 }: {
   quizzes: CourseQuizSummary[];
   isEnrolled: boolean;
+  /** Staff viewing as a student: quizzes are listed but cannot be opened. */
+  preview?: boolean;
 }) {
   if (quizzes.length === 0) return null;
 
   return (
     <div className="max-w-3xl space-y-4">
       <h2 className="text-h3 text-foreground">Quizzes</h2>
-      {!isEnrolled && (
+      {preview && (
+        <p className="text-sm text-muted-foreground">
+          Quizzes can&apos;t be opened in the student preview, because an
+          attempt would lock their questions.
+        </p>
+      )}
+      {!preview && !isEnrolled && (
         <p className="text-sm text-muted-foreground">
           Enrol in this course to take its quizzes and earn points.
         </p>
@@ -23,10 +32,7 @@ export function CourseQuizList({
       <ul className="space-y-3">
         {quizzes.map((quiz) => (
           <li key={quiz.id}>
-            <Link
-              href={`/dashboard/quizzes/${quiz.id}`}
-              className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
-            >
+            <QuizRow quizId={quiz.id} preview={preview}>
               <div className="flex min-w-0 items-center gap-3">
                 {quiz.history.passed ? (
                   <CheckCircle2
@@ -52,13 +58,38 @@ export function CourseQuizList({
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 text-sm font-medium text-primary">
-                {quiz.history.attemptCount > 0 ? "Retake" : "Start"}
-              </span>
-            </Link>
+              {!preview && (
+                <span className="shrink-0 text-sm font-medium text-primary">
+                  {quiz.history.attemptCount > 0 ? "Retake" : "Start"}
+                </span>
+              )}
+            </QuizRow>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+const ROW_CLASSNAME =
+  "flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4";
+
+function QuizRow({
+  quizId,
+  preview,
+  children,
+}: {
+  quizId: string;
+  preview: boolean;
+  children: React.ReactNode;
+}) {
+  if (preview) return <div className={ROW_CLASSNAME}>{children}</div>;
+  return (
+    <Link
+      href={`/dashboard/quizzes/${quizId}`}
+      className={`${ROW_CLASSNAME} transition-colors hover:bg-muted/50`}
+    >
+      {children}
+    </Link>
   );
 }

@@ -6,7 +6,9 @@ import { LogOut, GraduationCap } from "lucide-react";
 import { GireappLogo } from "@/components/shared/gireapp-logo";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/features/auth/actions";
+import { STUDENT_PREVIEW_HOME } from "@/lib/roles";
 import {
+  PREVIEW_NAV_ITEMS,
   getNavGroups,
   homeHref,
   isNavItemActive,
@@ -52,13 +54,18 @@ export type SidebarUser = { academicLevel: string | null };
 export function DashboardSidebar({
   user,
   hasStarted,
+  preview = false,
 }: {
   user: SidebarUser;
   hasStarted: boolean;
+  /** Staff viewing as a student. */
+  preview?: boolean;
 }) {
   const pathname = usePathname();
-  const groups = getNavGroups(user.academicLevel);
-  const home = homeHref(user.academicLevel);
+  const groups = preview
+    ? [PREVIEW_NAV_ITEMS]
+    : getNavGroups(user.academicLevel);
+  const home = preview ? STUDENT_PREVIEW_HOME : homeHref(user.academicLevel);
 
   return (
     <aside
@@ -85,7 +92,7 @@ export function DashboardSidebar({
                   active={isNavItemActive(
                     pathname,
                     item.href,
-                    item.href === home,
+                    !preview && item.href === home,
                   )}
                 />
               ))}
