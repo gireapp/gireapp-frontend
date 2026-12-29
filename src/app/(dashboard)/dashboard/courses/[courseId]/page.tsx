@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────
 
 import { getSession } from "@/lib/session";
+import { isStaffRole } from "@/lib/roles";
 import { serverApiClient, ApiError } from "@/lib/api-client";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
@@ -78,7 +79,10 @@ export default async function CourseOverviewPage({
   // changing department, which a check against the session would bounce.
   if (!course || !course.published) notFound();
 
-  const isEnrolled = course.isEnrolled;
+  // Staff read lessons without enrolling, which would count them as students.
+  const preview = isStaffRole(session.role);
+  const isEnrolled = !preview && course.isEnrolled;
+  const canOpenLessons = preview || isEnrolled;
   const enrolmentProgress = isEnrolled ? Math.round(course.progress * 100) : 0;
   const totalModules = course.modules.length;
   const totalLessons = course.modules.reduce(
@@ -93,7 +97,7 @@ export default async function CourseOverviewPage({
 
   // Find next lesson to continue
   let nextLessonUrl = null;
-  if (isEnrolled) {
+  if (canOpenLessons) {
     for (const mod of course.modules) {
       for (const lesson of mod.lessons) {
         if (!lesson.isCompleted) {
@@ -169,7 +173,22 @@ export default async function CourseOverviewPage({
               )}
             </div>
             <CardContent className="p-6 space-y-6">
-              {isEnrolled ? (
+              {preview ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-muted-foreground text-center">
+                    Students see an Enroll button here until they join.
+                  </p>
+                  {nextLessonUrl ? (
+                    <Button asChild className="w-full" size="lg">
+                      <Link href={nextLessonUrl}>Preview lessons</Link>
+                    </Button>
+                  ) : (
+                    <Button className="w-full" size="lg" disabled>
+                      No lessons available
+                    </Button>
+                  )}
+                </div>
+              ) : isEnrolled ? (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between text-sm font-medium">
                     <span>Course Progress</span>
@@ -256,7 +275,7 @@ export default async function CourseOverviewPage({
                     <div className="space-y-2 mt-2">
                       {module.lessons.map((lesson, lIndex) => {
                         const isCompleted = isEnrolled && lesson.isCompleted;
-                        const lessonUrl = isEnrolled
+                        const lessonUrl = canOpenLessons
                           ? `/dashboard/courses/${course.id}/lessons/${lesson.id}`
                           : "#";
 
@@ -287,7 +306,7 @@ export default async function CourseOverviewPage({
                               </div>
                             </div>
 
-                            {isEnrolled && (
+                            {canOpenLessons && (
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -316,7 +335,11 @@ export default async function CourseOverviewPage({
         )}
       </div>
 
-      <CourseQuizList quizzes={course.quizzes} isEnrolled={isEnrolled} />
+      <CourseQuizList
+        quizzes={course.quizzes}
+        isEnrolled={isEnrolled}
+        preview={preview}
+      />
     </div>
   );
 }

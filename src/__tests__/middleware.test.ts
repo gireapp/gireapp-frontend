@@ -339,3 +339,48 @@ describe("middleware — staff land on the admin shell", () => {
     expect(redirectTarget(response)?.pathname).toBe("/dashboard/tertiary");
   });
 });
+
+describe("middleware — staff viewing as a student", () => {
+  const staffToken = (role: string) =>
+    signToken({ role, academicLevel: null, isOnboardingComplete: false });
+
+  it.each([
+    ["ADMIN", "/dashboard/courses"],
+    ["TUTOR", "/dashboard/courses"],
+    ["ADMIN", "/dashboard/courses/c1"],
+    ["ADMIN", "/dashboard/courses/c1/lessons/l1"],
+  ])("lets a %s open %s without onboarding", async (role, pathname) => {
+    const response = await middleware(
+      request(pathname, await staffToken(role)),
+    );
+    expect(isPassThrough(response)).toBe(true);
+  });
+
+  it.each([true, false])(
+    "keeps staff out of quizzes, whose attempts would lock them (onboarded: %s)",
+    async (isOnboardingComplete) => {
+      const token = await signToken({ role: "ADMIN", isOnboardingComplete });
+      const response = await middleware(
+        request("/dashboard/quizzes/q1", token),
+      );
+      expect(redirectTarget(response)?.pathname).toBe("/dashboard/courses");
+    },
+  );
+
+  it("returns staff to /admin from other learner pages, not to onboarding", async () => {
+    const response = await middleware(
+      request("/dashboard/settings", await staffToken("ADMIN")),
+    );
+    expect(redirectTarget(response)?.pathname).toBe("/admin");
+  });
+
+  it("still sends a learner who has not onboarded to onboarding", async () => {
+    const response = await middleware(
+      request(
+        "/dashboard/courses",
+        await signToken({ isOnboardingComplete: false }),
+      ),
+    );
+    expect(redirectTarget(response)?.pathname).toBe("/onboarding");
+  });
+});

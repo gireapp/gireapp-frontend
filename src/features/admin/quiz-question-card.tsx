@@ -17,6 +17,9 @@ import {
 const ICON_BUTTON_CLASSNAME =
   "flex h-10 w-10 items-center justify-center rounded text-indigo-800 transition-colors hover:bg-indigo-100 disabled:opacity-40 disabled:hover:bg-transparent";
 
+/** Matches the limit on `explanation` in the shared `saveQuizSchema`. */
+const EXPLANATION_MAX_LENGTH = 1000;
+
 export function FieldError({
   id,
   messages,
@@ -58,7 +61,11 @@ export function QuizQuestionCard({
   const textId = `${question.key}-text`;
   const textErrorId = `${question.key}-text-error`;
   const choicesErrorId = `${question.key}-choices-error`;
+  const explanationId = `${question.key}-explanation`;
+  const explanationHintId = `${question.key}-explanation-hint`;
+  const explanationErrorId = `${question.key}-explanation-error`;
   const textErrors = errors[`questions.${index}.text`];
+  const explanationErrors = errors[`questions.${index}.explanation`];
   const choiceErrors = errors[`questions.${index}.choices`];
 
   return (
@@ -241,6 +248,49 @@ export function QuizQuestionCard({
           </button>
         )}
       </fieldset>
+
+      <div className="flex flex-col gap-2">
+        <label
+          htmlFor={explanationId}
+          className="font-sans text-[14px] font-medium text-indigo-950"
+        >
+          Answer explanation (optional)
+          <span className="sr-only"> for question {number}</span>
+        </label>
+        <textarea
+          id={explanationId}
+          value={question.explanation ?? ""}
+          readOnly={locked}
+          rows={3}
+          maxLength={EXPLANATION_MAX_LENGTH}
+          placeholder="Explain why the correct answer is right"
+          aria-invalid={explanationErrors ? true : undefined}
+          aria-describedby={
+            explanationErrors
+              ? `${explanationHintId} ${explanationErrorId}`
+              : explanationHintId
+          }
+          onChange={(event) =>
+            dispatch({
+              type: "setExplanation",
+              index,
+              explanation: event.target.value,
+            })
+          }
+          className={cn(
+            FILTER_CONTROL_CLASSNAME,
+            "h-auto w-full resize-y py-3 text-[15px] font-normal placeholder:text-indigo-400",
+            explanationErrors && "border-red-600",
+          )}
+        />
+        <p
+          id={explanationHintId}
+          className="font-sans text-[13px] text-indigo-800"
+        >
+          Learners see this when they review their answers after submitting.
+        </p>
+        <FieldError id={explanationErrorId} messages={explanationErrors} />
+      </div>
     </li>
   );
 }

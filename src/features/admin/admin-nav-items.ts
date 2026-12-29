@@ -4,9 +4,10 @@ import {
   Users,
   BarChart3,
   ClipboardList,
+  Eye,
   type LucideIcon,
 } from "lucide-react";
-import { ADMIN_HOME } from "@/lib/roles";
+import { ADMIN_HOME, STUDENT_PREVIEW_HOME } from "@/lib/roles";
 
 export type AdminNavItem = {
   href: string;
@@ -28,7 +29,10 @@ export const ADMIN_NAV_GROUPS: AdminNavItem[][] = [
     { href: "/admin/students", label: "Students", icon: Users },
     { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   ],
-  [{ href: "/admin/quizzes", label: "Quiz Builder", icon: ClipboardList }],
+  [
+    { href: "/admin/quizzes", label: "Quiz Builder", icon: ClipboardList },
+    { href: STUDENT_PREVIEW_HOME, label: "View as student", icon: Eye },
+  ],
 ];
 
 /**

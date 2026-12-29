@@ -30,6 +30,7 @@ describe("AdminMobileNav", () => {
       "Students",
       "Analytics",
       "Quiz Builder",
+      "View as student",
     ]) {
       expect(within(drawer).getByRole("link", { name: label })).toBeTruthy();
     }

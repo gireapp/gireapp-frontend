@@ -130,6 +130,33 @@ describe("toSaveInput", () => {
   });
 });
 
+describe("explanations", () => {
+  it("sets the explanation on the right question and trims it on save", () => {
+    let draft = draftWith([newQuestion(), newQuestion()]);
+    draft = draftReducer(draft, {
+      type: "setExplanation",
+      index: 1,
+      explanation: "  Velocity has a direction. ",
+    });
+
+    expect(
+      toSaveInput(draft, false).questions.map((q) => q.explanation),
+    ).toEqual([null, "Velocity has a direction."]);
+  });
+
+  it("saves a cleared explanation as null, so it does not count as an edit", () => {
+    const saved = draftWith();
+    const cleared = draftReducer(saved, {
+      type: "setExplanation",
+      index: 0,
+      explanation: "",
+    });
+
+    expect(toSaveInput(cleared, false).questions[0]?.explanation).toBeNull();
+    expect(isDirty(cleared, saved)).toBe(false);
+  });
+});
+
 describe("draftFromQuiz", () => {
   const quiz: AdminQuiz = {
     id: "quiz-1",

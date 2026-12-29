@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────
 
 import { getSession } from "@/lib/session";
+import { isStaffRole } from "@/lib/roles";
 import { cookies } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
@@ -32,6 +33,7 @@ export default async function LessonPlayerPage({
   if (!session?.userId) redirect("/login");
 
   const { courseId, lessonId } = await params;
+  const preview = isStaffRole(session.role);
 
   // Retrieve token for fetch request
   const cookieStore = await cookies();
@@ -43,8 +45,11 @@ export default async function LessonPlayerPage({
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      // Cache to prevent double hop latency, revalidate every hour or tag based
-      next: { revalidate: 3600 },
+      // Cache to prevent double hop latency, revalidate every hour or tag based.
+      // Staff preview what they have just edited, so they always get it fresh.
+      ...(preview
+        ? { cache: "no-store" as const }
+        : { next: { revalidate: 3600 } }),
     },
   );
 
@@ -153,12 +158,18 @@ export default async function LessonPlayerPage({
 
       {/* ── Bottom Actions ── */}
       <div className="flex items-center justify-between pt-6 border-t border-border">
-        <CompleteLessonButton
-          courseId={courseId}
-          lessonId={lessonId}
-          nextLessonUrl={nextLessonUrl}
-          isCompleted={isCompleted}
-        />
+        {preview ? (
+          <p className="text-sm text-muted-foreground">
+            Students mark the lesson complete here.
+          </p>
+        ) : (
+          <CompleteLessonButton
+            courseId={courseId}
+            lessonId={lessonId}
+            nextLessonUrl={nextLessonUrl}
+            isCompleted={isCompleted}
+          />
+        )}
         <div className="text-sm text-muted-foreground">
           {data.currentIndex + 1} of {data.allLessonsCount} Lessons
         </div>
