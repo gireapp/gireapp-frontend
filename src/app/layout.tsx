@@ -99,10 +99,11 @@ export default function RootLayout({
       className={`${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen font-sans antialiased bg-background">
+        {/* Light only for now: the dashboard shell has fixed light colours, so
+            on a dark-mode device its headings turned white on a light page. */}
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem
+          forcedTheme="light"
           disableTransitionOnChange
         >
           {/* Skip to main content — WCAG 2.4.1 */}
