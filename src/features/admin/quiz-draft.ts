@@ -110,7 +110,9 @@ export function toSaveInput(
     publish,
     questions: draft.questions.map((question) => ({
       text: question.text,
-      explanation: question.explanation,
+      // Blank must be null: the backend compares explanations exactly, so ""
+      // against a stored null would count as an edit to the question.
+      explanation: question.explanation?.trim() || null,
       points: question.points,
       choices: question.choices.map(({ text, isCorrect }) => ({
         text,
@@ -139,6 +141,7 @@ export type DraftAction =
   | { type: "duplicateQuestion"; index: number }
   | { type: "removeQuestion"; index: number }
   | { type: "setQuestionText"; index: number; text: string }
+  | { type: "setExplanation"; index: number; explanation: string }
   | { type: "setPoints"; index: number; points: number }
   | { type: "setChoiceText"; index: number; choice: number; text: string }
   | { type: "markCorrect"; index: number; choice: number }
@@ -193,6 +196,12 @@ export function draftReducer(draft: QuizDraft, action: DraftAction): QuizDraft {
       return updateQuestion(draft, action.index, (question) => ({
         ...question,
         text: action.text,
+      }));
+
+    case "setExplanation":
+      return updateQuestion(draft, action.index, (question) => ({
+        ...question,
+        explanation: action.explanation,
       }));
 
     case "setPoints":

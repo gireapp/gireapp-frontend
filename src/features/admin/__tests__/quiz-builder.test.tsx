@@ -167,6 +167,21 @@ describe("QuizBuilder — editing", () => {
     expect(replaceMock).not.toHaveBeenCalled();
   });
 
+  it("saves the explanation typed for a question", async () => {
+    render(<QuizBuilder quiz={storedQuiz()} courses={COURSES} />);
+
+    await userEvent.type(
+      screen.getByLabelText(/Answer explanation.*question 1/),
+      "Speed has no direction.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+
+    await waitFor(() => expect(saveMock).toHaveBeenCalled());
+    expect(saveMock.mock.calls[0]?.[1]).toMatchObject({
+      questions: [{ explanation: "Speed has no direction." }],
+    });
+  });
+
   it("starts on the stored quiz's track and subject", () => {
     render(<QuizBuilder quiz={storedQuiz()} courses={COURSES} />);
 
@@ -213,6 +228,10 @@ describe("QuizBuilder — editing", () => {
       screen.getByText(/3 learners have already sat this quiz/),
     ).toBeTruthy();
     expect(screen.getByLabelText("Question 1")).toHaveProperty(
+      "readOnly",
+      true,
+    );
+    expect(screen.getByLabelText(/Answer explanation/)).toHaveProperty(
       "readOnly",
       true,
     );
