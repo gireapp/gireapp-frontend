@@ -133,6 +133,10 @@ describe("CourseBuilder", () => {
     });
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(1));
+    // Disabled until the first save settles; a click before then does nothing.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled(),
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(2));
