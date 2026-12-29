@@ -3,7 +3,12 @@ import type { NextRequest } from "next/server";
 import * as jose from "jose";
 import type { JwtPayload } from "@gireapp/shared";
 import { JWT_SECRET } from "@/lib/auth-secret";
-import { ADMIN_HOME, isStaffRole } from "@/lib/roles";
+import {
+  ADMIN_HOME,
+  STUDENT_PREVIEW_HOME,
+  isStaffRole,
+  isStudentPreviewPath,
+} from "@/lib/roles";
 
 // Define public routes that don't require authentication
 const publicRoutes = [
@@ -92,8 +97,25 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(ADMIN_HOME, request.url));
   }
 
+  const isStaffPreview =
+    session !== null &&
+    isStaffRole(session.role) &&
+    isStudentPreviewPath(pathname);
+
+  if (session && isStaffRole(session.role) && !isStaffPreview) {
+    // A staff attempt would be recorded and would lock the quiz's questions
+    // against further editing, so the preview stops short of quizzes.
+    if (pathname.startsWith("/dashboard/quizzes")) {
+      return NextResponse.redirect(new URL(STUDENT_PREVIEW_HOME, request.url));
+    }
+    // Never ask staff to onboard as a learner; send them back to their shell.
+    if (pathname.startsWith("/dashboard") && !session.isOnboardingComplete) {
+      return NextResponse.redirect(new URL(ADMIN_HOME, request.url));
+    }
+  }
+
   // Segment / Role based routing enforcement
-  if (session && pathname.startsWith("/dashboard")) {
+  if (session && pathname.startsWith("/dashboard") && !isStaffPreview) {
     // Onboarding must be completed before any dashboard route is reachable
     if (!session.isOnboardingComplete) {
       return NextResponse.redirect(new URL("/onboarding", request.url));

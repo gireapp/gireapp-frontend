@@ -6,6 +6,7 @@ import {
   Headphones,
   type LucideIcon,
 } from "lucide-react";
+import { STUDENT_PREVIEW_HOME } from "@/lib/roles";
 
 export type NavItem = {
   href: string;
@@ -53,6 +54,14 @@ export function getNavGroups(academicLevel: string | null): NavItem[][] {
     ],
   ];
 }
+
+/**
+ * What staff see while viewing as a student. Only Courses: the other learner
+ * pages belong to a learner's own account, which staff do not have.
+ */
+export const PREVIEW_NAV_ITEMS: NavItem[] = [
+  { href: STUDENT_PREVIEW_HOME, label: "Courses", icon: BookOpen },
+];
 
 /** Bottom bar: the primary destinations plus Profile. */
 export function getBottomNavItems(academicLevel: string | null): NavItem[] {
