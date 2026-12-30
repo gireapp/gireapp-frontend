@@ -8,7 +8,7 @@ import { LearningPreferencesForm } from "@/features/settings/learning-preference
 export const metadata: Metadata = {
   title: "Learning Preferences",
   description:
-    "Choose the track, department and mood that shape your GIREAPP dashboard.",
+    "See your learning track and department, and choose your study mood.",
 };
 
 export default async function LearningPreferencesPage() {

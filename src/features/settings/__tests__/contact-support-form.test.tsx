@@ -32,7 +32,11 @@ describe("ContactSupportForm — before sending", () => {
   it("says where the reply will go", () => {
     render(<ContactSupportForm replyTo={REPLY_TO} />);
 
-    expect(screen.getByText(`We reply to ${REPLY_TO}.`)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `Our support team will reply to your account email, ${REPLY_TO}.`,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("starts at the middle urgency, as the schema defaults", () => {
@@ -81,7 +85,7 @@ describe("ContactSupportForm — sending", () => {
       /Message sent successfully/i,
     );
     expect(
-      screen.getByText(`We will write back to ${REPLY_TO}.`),
+      screen.getByText(`Look out for our reply in your inbox at ${REPLY_TO}.`),
     ).toBeInTheDocument();
   });
 
