@@ -36,85 +36,47 @@ function renderForm(
   );
 }
 
-describe("LearningPreferencesForm — what it starts from", () => {
+describe("LearningPreferencesForm — what it shows", () => {
   it("shows the track, department and mood already on the account", () => {
     renderForm();
 
-    expect(screen.getByRole("button", { name: /Secondary/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(screen.getByRole("button", { name: "Science" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByText("Secondary")).toBeInTheDocument();
+    expect(screen.getByText("Science")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Focused/ })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
   });
 
-  it("offers only the departments that belong to the chosen track", () => {
+  it("offers no way to change the track or department", () => {
     renderForm();
 
     expect(
-      screen.getByRole("button", { name: "Business" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Postgraduate" }),
+      screen.queryByRole("button", {
+        name: /Secondary|Tertiary|Professional|Science|Business/,
+      }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText("Tertiary")).not.toBeInTheDocument();
   });
 
-  it("asks for a track first when the account has none", () => {
+  it("points a learner on the wrong track to support", () => {
+    renderForm();
+
+    expect(
+      screen.getByRole("link", { name: "Contact support" }),
+    ).toHaveAttribute("href", "/dashboard/support");
+  });
+
+  it("cannot be saved when the account has no track", () => {
     renderForm({ academicLevel: null, department: null });
 
-    expect(
-      screen.getByText("Choose a learning track first."),
-    ).toBeInTheDocument();
+    expect(screen.getAllByText("Not set")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Save Changes" })).toBeDisabled();
-  });
-});
-
-describe("LearningPreferencesForm — switching track", () => {
-  it("swaps in that track's departments", async () => {
-    const user = userEvent.setup();
-    renderForm();
-
-    await user.click(screen.getByRole("button", { name: /Tertiary/ }));
-
-    expect(
-      screen.getByRole("button", { name: "Undergraduate" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Science" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("clears the department, which only means something within its track", async () => {
-    const user = userEvent.setup();
-    renderForm();
-
-    await user.click(screen.getByRole("button", { name: /Professional/ }));
-
-    expect(screen.getByRole("button", { name: "Save Changes" })).toBeDisabled();
-  });
-
-  it("restores the saved department when the original track is chosen again", async () => {
-    const user = userEvent.setup();
-    renderForm();
-
-    await user.click(screen.getByRole("button", { name: /Tertiary/ }));
-    await user.click(screen.getByRole("button", { name: /Secondary/ }));
-
-    expect(screen.getByRole("button", { name: "Science" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
   });
 });
 
 describe("LearningPreferencesForm — saving", () => {
-  it("submits the three fields the onboarding endpoint expects", async () => {
+  it("submits the new mood with the track and department unchanged", async () => {
     const user = userEvent.setup();
     renderForm();
 
@@ -130,7 +92,7 @@ describe("LearningPreferencesForm — saving", () => {
     expect(formData.get("moodTheme")).toBe("relaxed");
   });
 
-  it("refreshes the shell, which routes on the track it just changed", async () => {
+  it("confirms the save and refreshes the page", async () => {
     const user = userEvent.setup();
     renderForm();
 
@@ -142,12 +104,10 @@ describe("LearningPreferencesForm — saving", () => {
     );
   });
 
-  it("surfaces a rejected pairing rather than claiming success", async () => {
+  it("shows the refusal when the API will not change the track", async () => {
     updatePreferencesMock.mockResolvedValue({
       success: false,
-      errors: {
-        department: ["Selected department does not match your academic level"],
-      },
+      error: "Please contact support.",
     });
     const user = userEvent.setup();
     renderForm();
@@ -155,7 +115,7 @@ describe("LearningPreferencesForm — saving", () => {
     await user.click(screen.getByRole("button", { name: "Save Changes" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /does not match your academic level/i,
+      /contact support/i,
     );
     expect(refreshMock).not.toHaveBeenCalled();
   });

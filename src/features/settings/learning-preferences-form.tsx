@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookOpen, GraduationCap, Trophy, type LucideIcon } from "lucide-react";
 import {
-  DEPARTMENTS,
   MOOD_THEMES,
   type AcademicLevel,
   type ApiResponse,
@@ -20,7 +20,7 @@ const initialState: ApiResponse = { success: false };
 
 /**
  * Copy and accent colours are the onboarding track picker's own — this is the
- * same choice being revisited, so it should not describe itself differently.
+ * same choice being shown back, so it should not describe itself differently.
  */
 const TRACKS: {
   value: AcademicLevel;
@@ -66,6 +66,9 @@ const MOOD_LABELS: Record<(typeof MOOD_THEMES)[number], string> = {
 const CHIP_CLASSNAME =
   "rounded-[10px] border px-4 py-2 font-sans text-[12px] transition-colors md:text-[16px]";
 
+const VALUE_CLASSNAME =
+  "pl-3 font-sans text-[14px] text-indigo-950 md:text-[16px]";
+
 function Chip({
   isSelected,
   onSelect,
@@ -91,6 +94,11 @@ function Chip({
   );
 }
 
+/**
+ * Track and department are shown but not editable: they decide which courses a
+ * learner can open, so only support can change them. The API refuses a change
+ * too. Study mood stays the learner's own to set.
+ */
 export function LearningPreferencesForm({
   academicLevel,
   department,
@@ -105,20 +113,10 @@ export function LearningPreferencesForm({
     initialState,
   );
   const router = useRouter();
-  const [track, setTrack] = useState<AcademicLevel | "">(academicLevel ?? "");
-  const [chosenDepartment, setChosenDepartment] = useState(department ?? "");
   const [mood, setMood] = useState(moodTheme ?? "calm");
 
-  const departments = track ? DEPARTMENTS[track] : [];
+  const track = TRACKS.find(({ value }) => value === academicLevel);
 
-  // A department only means something within its track, so switching tracks
-  // clears it rather than submitting a pairing the schema would reject.
-  function chooseTrack(next: AcademicLevel) {
-    setTrack(next);
-    setChosenDepartment(next === academicLevel ? (department ?? "") : "");
-  }
-
-  // The sidebar's Home link and the topbar badge both read the track.
   useEffect(() => {
     if (state.success) router.refresh();
   }, [state.success, router]);
@@ -134,14 +132,14 @@ export function LearningPreferencesForm({
     <SettingsStatusPanel
       variant="success"
       message="Preferences saved!"
-      detail="Your dashboard and recommended courses follow this track."
+      detail="Your study mood has been updated."
     />
   ) : errorMessage ? (
     <SettingsStatusPanel variant="error" message={errorMessage} />
   ) : (
     <SettingsStatusPanel
       variant="info"
-      message="This decides which courses you are shown and how your dashboard is organised."
+      message="Your track and department decide which courses you are shown, so only our support team can change them. You can change your study mood at any time."
     />
   );
 
@@ -150,66 +148,53 @@ export function LearningPreferencesForm({
       action={formAction}
       panel={panel}
       isPending={isPending}
-      isDisabled={isPending || !track || !chosenDepartment}
+      isDisabled={isPending || !track || !department}
     >
-      <input type="hidden" name="academicLevel" value={track} />
-      <input type="hidden" name="department" value={chosenDepartment} />
+      <input type="hidden" name="academicLevel" value={academicLevel ?? ""} />
+      <input type="hidden" name="department" value={department ?? ""} />
       <input type="hidden" name="moodTheme" value={mood} />
 
-      <fieldset className="flex flex-col gap-4">
-        <legend className={SETTINGS_LABEL_CLASSNAME}>Learning Track</legend>
-        <div className="flex flex-col gap-3">
-          {TRACKS.map(({ value, Icon, label, description, hint, accent }) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => chooseTrack(value)}
-              aria-pressed={track === value}
-              className={`flex items-center gap-4 rounded-lg border p-4 text-left transition-colors ${accent} ${
-                track === value ? "bg-indigo-100" : "hover:bg-indigo-100/60"
-              }`}
-            >
-              <Icon
-                className="h-8 w-8 shrink-0 text-indigo-800"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-              <span className="flex flex-col">
-                <span className="font-heading text-[16px] font-bold text-indigo-950">
-                  {label}
-                </span>
-                <span className="font-sans text-[14px] text-indigo-950">
-                  {description}
-                </span>
-                <span className="font-sans text-[12px] text-indigo-500">
-                  {hint}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-4">
-        <legend className={SETTINGS_LABEL_CLASSNAME}>Department</legend>
+      <div className="flex flex-col gap-4">
+        <h2 className={SETTINGS_LABEL_CLASSNAME}>Learning Track</h2>
         {track ? (
-          <div className="flex flex-wrap gap-3">
-            {departments.map((option) => (
-              <Chip
-                key={option}
-                isSelected={chosenDepartment === option}
-                onSelect={() => setChosenDepartment(option)}
-              >
-                {option}
-              </Chip>
-            ))}
+          <div
+            className={`flex items-center gap-4 rounded-lg border bg-indigo-100 p-4 ${track.accent}`}
+          >
+            <track.Icon
+              className="h-8 w-8 shrink-0 text-indigo-800"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <div className="flex flex-col">
+              <span className="font-heading text-[16px] font-bold text-indigo-950">
+                {track.label}
+              </span>
+              <span className="font-sans text-[14px] text-indigo-950">
+                {track.description}
+              </span>
+              <span className="font-sans text-[12px] text-indigo-500">
+                {track.hint}
+              </span>
+            </div>
           </div>
         ) : (
-          <p className="font-sans text-[12px] text-indigo-400 md:text-[16px]">
-            Choose a learning track first.
-          </p>
+          <p className={VALUE_CLASSNAME}>Not set</p>
         )}
-      </fieldset>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <h2 className={SETTINGS_LABEL_CLASSNAME}>Department</h2>
+        <p className={VALUE_CLASSNAME}>{department ?? "Not set"}</p>
+        <p className="pl-3 font-sans text-[12px] text-indigo-950 md:text-[16px]">
+          Registered with the wrong track or department?{" "}
+          <Link
+            href="/dashboard/support"
+            className="font-bold text-indigo-800 underline"
+          >
+            Contact support
+          </Link>
+        </p>
+      </div>
 
       <fieldset className="flex flex-col gap-4">
         <legend className={SETTINGS_LABEL_CLASSNAME}>Study Mood</legend>
