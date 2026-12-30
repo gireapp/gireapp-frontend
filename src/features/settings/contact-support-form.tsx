@@ -51,7 +51,7 @@ export function ContactSupportForm({ replyTo }: { replyTo: string }) {
     <SettingsStatusPanel
       variant="success"
       message={"Message sent successfully!\nOur team will reply by email."}
-      detail={`We will write back to ${replyTo}.`}
+      detail={`Look out for our reply in your inbox at ${replyTo}.`}
     />
   ) : errorMessage ? (
     <SettingsStatusPanel variant="error" message={errorMessage} />
@@ -59,7 +59,7 @@ export function ContactSupportForm({ replyTo }: { replyTo: string }) {
     <SettingsStatusPanel
       variant="info"
       message="Tell us what happened and what you expected instead. The more detail, the faster we can help."
-      detail={`We reply to ${replyTo}.`}
+      detail={`Our support team will reply to your account email, ${replyTo}.`}
     />
   );
 

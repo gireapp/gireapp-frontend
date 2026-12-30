@@ -215,10 +215,10 @@ export async function saveAvatarAction(
 }
 
 /**
- * Change the learning track, department and mood theme. This is the onboarding
- * choice being revisited, so it reuses that endpoint rather than duplicating
- * it — including the re-signed token, without which the session would keep
- * claiming the old academic level and middleware would route on it.
+ * Change the study mood. It reuses the onboarding endpoint, which also expects
+ * the track and department: they are sent back unchanged, and the API refuses
+ * them if they differ, because only support can change those. The re-signed
+ * token is still adopted so the session matches the stored account.
  */
 export async function updateLearningPreferencesAction(
   _prevState: ApiResponse,
@@ -262,8 +262,7 @@ export async function updateLearningPreferencesAction(
 
   // Outside the catch above, which is only for the save: the preferences are
   // already stored by this point, so a revalidation fault must never be
-  // reported back as a save that failed. The track decides where the sidebar's
-  // Home link points.
+  // reported back as a save that failed.
   revalidatePath("/dashboard", "layout");
 
   return { success: true };

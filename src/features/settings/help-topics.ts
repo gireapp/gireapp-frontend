@@ -15,9 +15,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Getting started",
     entries: [
       {
-        question: "How do I change my learning track?",
+        question: "How do I change my learning track or department?",
         answer:
-          "Open Profile & Settings, then Learning Preferences. Your track and department decide which courses you are shown and how your dashboard is organised, so changing it changes both.",
+          "Send us a message from Contact Support with the track and department you should be on. They decide which courses you are shown, so only our support team can change them. You can see your current ones under Profile & Settings, then Learning Preferences.",
       },
       {
         question: "Why was I asked for a guardian's email?",
