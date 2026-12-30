@@ -15,6 +15,8 @@ import { DEPARTMENTS, type AcademicLevel } from "@gireapp/shared";
 import type { ApiResponse } from "@gireapp/shared";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { isTrackComingSoon } from "@/lib/tracks";
+import { ComingSoonTag } from "@/components/shared/coming-soon-tag";
 
 const initialState: ApiResponse = { success: false };
 
@@ -162,7 +164,10 @@ export function OnboardingForm() {
                   />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">{opt.label}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-medium text-foreground">{opt.label}</p>
+                    {isTrackComingSoon(opt.value) && <ComingSoonTag />}
+                  </div>
                   <p className="text-sm text-muted-foreground">
                     {opt.description}
                   </p>

@@ -10,6 +10,8 @@ import {
   type ApiResponse,
 } from "@gireapp/shared";
 import { updateLearningPreferencesAction } from "@/features/settings/actions";
+import { isTrackComingSoon } from "@/lib/tracks";
+import { ComingSoonTag } from "@/components/shared/coming-soon-tag";
 import {
   SETTINGS_LABEL_CLASSNAME,
   SettingsFormLayout,
@@ -166,8 +168,11 @@ export function LearningPreferencesForm({
               aria-hidden="true"
             />
             <div className="flex flex-col">
-              <span className="font-heading text-[16px] font-bold text-indigo-950">
-                {track.label}
+              <span className="flex items-center gap-2">
+                <span className="font-heading text-[16px] font-bold text-indigo-950">
+                  {track.label}
+                </span>
+                {isTrackComingSoon(track.value) && <ComingSoonTag />}
               </span>
               <span className="font-sans text-[14px] text-indigo-950">
                 {track.description}

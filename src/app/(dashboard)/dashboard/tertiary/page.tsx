@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getSession } from "@/lib/session";
 import { getDashboardOverview } from "@/features/dashboard/actions";
 import { DashboardHome } from "@/features/dashboard/dashboard-home";
+import { TrackComingSoon } from "@/features/dashboard/track-coming-soon";
+import { isTrackComingSoon } from "@/lib/tracks";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -9,6 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default async function TertiaryDashboard() {
+  if (isTrackComingSoon("TERTIARY")) {
+    return <TrackComingSoon academicLevel="TERTIARY" />;
+  }
+
   const [session, overview] = await Promise.all([
     getSession(),
     getDashboardOverview(),
