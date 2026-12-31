@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -16,7 +17,11 @@ import type {
   StartedQuiz,
 } from "@gireapp/shared";
 import { cn } from "@/lib/utils";
-import { startQuizAction, submitQuizAction } from "@/features/quizzes/actions";
+import {
+  startQuizAction,
+  submitQuizAction,
+  type SubmitQuizResponse,
+} from "@/features/quizzes/actions";
 import { QuizResultView } from "@/features/quizzes/quiz-result";
 import {
   describeDuration,
@@ -25,9 +30,16 @@ import {
 } from "@/features/quizzes/quiz-timer";
 
 const TICK_MS = 1000;
+/** How often unsent answers are resent once time has run out. */
+const RESEND_MS = 5000;
 /** The clock turns red for the final minute. */
 const LOW_TIME_SEC = 60;
 const CHOICE_LETTER_START = "A".charCodeAt(0);
+
+const CONNECTION_LOST: SubmitQuizResponse = {
+  success: false,
+  error: "You seem to be offline. Your answers are still here — try again.",
+};
 
 type Phase =
   | { name: "intro" }
@@ -44,10 +56,15 @@ export function QuizRunner({ intro }: { intro: LearnerQuizIntro }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
 
   const start = () => {
     startTransition(async () => {
-      const response = await startQuizAction(intro.id);
+      const response = await startQuizAction(intro.id).catch(() => ({
+        success: false,
+        error: "You seem to be offline. Check your connection and try again.",
+        data: undefined,
+      }));
       if (!response.success || !response.data) {
         toast.error(response.error ?? "The quiz could not be started.");
         return;
@@ -62,16 +79,22 @@ export function QuizRunner({ intro }: { intro: LearnerQuizIntro }) {
   const submittingRef = useRef(false);
 
   const submit = useCallback(
-    (started: StartedQuiz, sheet: Record<string, string>) => {
+    (
+      started: StartedQuiz,
+      sheet: Record<string, string>,
+      isAutomatic: boolean,
+    ) => {
       if (submittingRef.current) return;
       submittingRef.current = true;
 
       startTransition(async () => {
+        // A dropped connection rejects rather than returning a failure, and
+        // uncaught it would replace the quiz with the error page.
         const response = await submitQuizAction(
           intro.id,
           started.ticket,
           sheet,
-        );
+        ).catch(() => CONNECTION_LOST);
         submittingRef.current = false;
 
         if (response.success && response.data) {
@@ -80,13 +103,18 @@ export function QuizRunner({ intro }: { intro: LearnerQuizIntro }) {
           return;
         }
 
-        toast.error(response.error ?? "Your answers could not be submitted.");
-        // An expired ticket cannot be retried; anything else keeps the
-        // answers on screen so the learner can try again.
-        if (response.timeExpired) setPhase({ name: "intro" });
+        // The screen already says that automatic sends are being repeated.
+        if (!isAutomatic || response.attemptClosed) {
+          toast.error(response.error ?? "Your answers could not be submitted.");
+        }
+        if (response.attemptClosed) {
+          setPhase({ name: "intro" });
+          // The answers may have been recorded with only the reply lost.
+          router.refresh();
+        }
       });
     },
-    [intro.id],
+    [intro.id, router],
   );
 
   if (phase.name === "result") {
@@ -111,7 +139,9 @@ export function QuizRunner({ intro }: { intro: LearnerQuizIntro }) {
           setAnswers((current) => ({ ...current, [questionId]: choiceId }))
         }
         onNavigate={setIndex}
-        onSubmit={(sheet) => submit(phase.started, sheet)}
+        onSubmit={(sheet, isAutomatic) =>
+          submit(phase.started, sheet, isAutomatic)
+        }
       />
     );
   }
@@ -236,7 +266,7 @@ function QuizInProgress({
   submitting: boolean;
   onAnswer: (questionId: string, choiceId: string) => void;
   onNavigate: (index: number) => void;
-  onSubmit: (sheet: Record<string, string>) => void;
+  onSubmit: (sheet: Record<string, string>, isAutomatic: boolean) => void;
 }) {
   const [secondsLeft, setSecondsLeft] = useState(() =>
     remainingSeconds(started.expiresAt),
@@ -245,6 +275,7 @@ function QuizInProgress({
   const question = questions[index];
   const answeredCount = questions.filter((q) => answers[q.id]).length;
   const isLast = index === questions.length - 1;
+  const isTimeUp = secondsLeft === 0;
 
   // Read the latest answers and callback from the timer without restarting
   // it every time an answer is picked.
@@ -254,14 +285,18 @@ function QuizInProgress({
   onSubmitRef.current = onSubmit;
 
   useEffect(() => {
-    const tick = () => {
-      const left = remainingSeconds(started.expiresAt);
-      setSecondsLeft(left);
-      if (left === 0) onSubmitRef.current(answersRef.current);
-    };
+    const tick = () => setSecondsLeft(remainingSeconds(started.expiresAt));
     const timer = window.setInterval(tick, TICK_MS);
     return () => window.clearInterval(timer);
   }, [started.expiresAt]);
+
+  useEffect(() => {
+    if (!isTimeUp) return undefined;
+    const send = () => onSubmitRef.current(answersRef.current, true);
+    send();
+    const timer = window.setInterval(send, RESEND_MS);
+    return () => window.clearInterval(timer);
+  }, [isTimeUp]);
 
   // Leaving mid-quiz loses the answers; the browser should ask first.
   useEffect(() => {
@@ -273,6 +308,7 @@ function QuizInProgress({
   const confirmAndSubmit = () => {
     const unanswered = questions.length - answeredCount;
     if (
+      !isTimeUp &&
       unanswered > 0 &&
       !window.confirm(
         `${unanswered} ${unanswered === 1 ? "question is" : "questions are"} unanswered and will be marked wrong. Submit anyway?`,
@@ -280,7 +316,7 @@ function QuizInProgress({
     ) {
       return;
     }
-    onSubmit(answers);
+    onSubmit(answers, false);
   };
 
   if (!question) return null;
@@ -305,8 +341,19 @@ function QuizInProgress({
         </span>
       </div>
 
+      {isTimeUp && (
+        <p
+          role="status"
+          className="rounded-xl border border-red-600 bg-red-50 px-4 py-3 font-sans text-[15px] text-red-700"
+        >
+          Time is up. We&apos;re sending your answers. If you&apos;ve lost your
+          connection, keep this page open and we&apos;ll keep trying.
+        </p>
+      )}
+
       <fieldset
         key={question.id}
+        disabled={isTimeUp}
         className="flex min-w-0 flex-col gap-4 rounded-2xl bg-indigo-100 p-5 md:p-8"
       >
         <legend className="sr-only">

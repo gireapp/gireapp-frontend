@@ -13,12 +13,22 @@ import { getSession } from "@/lib/session";
 import { logActionError } from "@/lib/log";
 import { quizIdSchema } from "@/features/quizzes/quizzes";
 
-const HTTP_GONE = 410;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_SERVER_ERROR = 500;
 
-/** `timeExpired` lets the screen say "time ran out" instead of a generic error. */
+/** `attemptClosed` means sending the same answers again can never succeed. */
 export type SubmitQuizResponse = ApiResponse<QuizResult> & {
-  timeExpired?: boolean;
+  attemptClosed?: boolean;
 };
+
+function isPermanentRefusal(status: number): boolean {
+  return (
+    status < HTTP_SERVER_ERROR &&
+    status !== HTTP_UNAUTHORIZED &&
+    status !== HTTP_TOO_MANY_REQUESTS
+  );
+}
 
 const NOT_SIGNED_IN = "Your session has ended. Sign in again to continue.";
 const NO_SUCH_QUIZ = "That quiz could not be found.";
@@ -75,7 +85,7 @@ export async function submitQuizAction(
       return {
         success: false,
         error: error.message,
-        timeExpired: error.status === HTTP_GONE,
+        attemptClosed: isPermanentRefusal(error.status),
       };
     }
     logActionError("Quiz submit failed", error);
