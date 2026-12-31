@@ -22,6 +22,12 @@ import {
   QuizQuestionCard,
 } from "@/features/admin/quiz-question-card";
 import {
+  PRIMARY_BUTTON_CLASSNAME,
+  SECONDARY_BUTTON_CLASSNAME,
+} from "@/features/admin/quiz-button-styles";
+import { QuizQuestionUpload } from "@/features/admin/quiz-question-upload";
+import {
+  appendQuestions,
   draftFromQuiz,
   draftReducer,
   emptyDraft,
@@ -36,10 +42,6 @@ const DIFFICULTY_LABELS: Record<QuizDifficulty, string> = {
   ADVANCED: "Advanced",
 };
 
-const PRIMARY_BUTTON_CLASSNAME =
-  "flex h-10 items-center gap-2 rounded bg-coral-500 px-4 font-sans text-[14px] font-medium text-indigo-50 transition-colors hover:bg-coral-600 disabled:opacity-60";
-const SECONDARY_BUTTON_CLASSNAME =
-  "flex h-10 items-center gap-2 rounded border border-indigo-500 px-4 font-sans text-[14px] font-medium text-indigo-950 transition-colors hover:bg-indigo-100 disabled:opacity-60";
 const LABEL_CLASSNAME = "font-sans text-[14px] font-medium text-indigo-950";
 
 export function QuizBuilder({
@@ -379,6 +381,16 @@ export function QuizBuilder({
           Questions
         </h2>
         <FieldError id="quiz-questions-error" messages={errors.questions} />
+        {!locked && (
+          <QuizQuestionUpload
+            withExisting={(imported) =>
+              appendQuestions(draft.questions, imported)
+            }
+            onImport={(questions) =>
+              dispatch({ type: "importQuestions", questions })
+            }
+          />
+        )}
 
         <ol className="flex flex-col gap-4">
           {draft.questions.map((question, index) => (

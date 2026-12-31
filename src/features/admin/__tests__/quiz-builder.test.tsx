@@ -266,3 +266,71 @@ describe("QuizBuilder — editing", () => {
     ).toHaveProperty("disabled", true);
   });
 });
+
+describe("QuizBuilder — uploading questions", () => {
+  const HEADINGS =
+    "Question,Option A,Option B,Option C,Option D,Correct answer,Explanation,Points";
+
+  function csv(...rows: string[]): File {
+    return new File([[HEADINGS, ...rows].join("\n")], "questions.csv");
+  }
+
+  it("replaces the empty starter question and saves what was uploaded", async () => {
+    render(<QuizBuilder quiz={null} courses={COURSES} />);
+
+    await userEvent.upload(
+      screen.getByLabelText("Questions file"),
+      csv("What is force?,Push,Mass,,,A,A push or pull,2"),
+    );
+    expect(await screen.findByText(/1 question added/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+
+    await waitFor(() => expect(saveMock).toHaveBeenCalled());
+    expect(saveMock.mock.calls[0]?.[1].questions).toEqual([
+      {
+        text: "What is force?",
+        explanation: "A push or pull",
+        points: 2,
+        choices: [
+          { text: "Push", isCorrect: true },
+          { text: "Mass", isCorrect: false },
+        ],
+      },
+    ]);
+  });
+
+  it("keeps the questions already written", async () => {
+    render(<QuizBuilder quiz={storedQuiz()} courses={COURSES} />);
+
+    await userEvent.upload(
+      screen.getByLabelText("Questions file"),
+      csv("What is force?,Push,Mass,,,A,,1"),
+    );
+
+    await screen.findByText(/1 question added/);
+    expect(screen.getByDisplayValue("What is velocity?")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("What is force?")).toBeInTheDocument();
+  });
+
+  it("adds nothing when any row has a problem", async () => {
+    render(<QuizBuilder quiz={storedQuiz()} courses={COURSES} />);
+
+    await userEvent.upload(
+      screen.getByLabelText("Questions file"),
+      csv("What is force?,Push,Mass,,,A,,1", "What is mass?,Kg,N,,,E,,1"),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Row 3: Correct answer must be A, B, C or D.",
+    );
+    expect(screen.queryByDisplayValue("What is force?")).toBeNull();
+  });
+
+  it("is not offered once learners have sat the quiz", () => {
+    render(
+      <QuizBuilder quiz={storedQuiz({ attemptCount: 1 })} courses={COURSES} />,
+    );
+
+    expect(screen.queryByLabelText("Questions file")).toBeNull();
+  });
+});
