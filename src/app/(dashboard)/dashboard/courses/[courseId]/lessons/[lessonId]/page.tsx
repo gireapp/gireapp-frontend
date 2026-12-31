@@ -5,18 +5,60 @@
 
 import { getSession } from "@/lib/session";
 import { isStaffRole } from "@/lib/roles";
-import { cookies } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, LayoutList } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { API_PATHS, type LessonDetail } from "@gireapp/shared";
+import { ApiError, serverApiClient } from "@/lib/api-client";
 import {
   CompleteLessonButton,
   NextLessonLink,
 } from "@/features/courses/complete-lesson-button";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+
+type LessonPageData = {
+  lesson: Pick<
+    LessonDetail,
+    "title" | "contentType" | "content" | "mediaUrl" | "estimatedMinutes"
+  >;
+  module: LessonDetail["module"] | null;
+} & Pick<
+  LessonDetail,
+  | "nextLessonId"
+  | "prevLessonId"
+  | "allLessonsCount"
+  | "currentIndex"
+  | "isCompleted"
+>;
+
+/**
+ * Never cached: an edited lesson has to show at once, and the PDF and video
+ * links inside the response expire.
+ */
+async function getLesson(
+  courseId: string,
+  lessonId: string,
+): Promise<LessonPageData> {
+  try {
+    const { data } = await serverApiClient<LessonPageData>(
+      API_PATHS.COURSES.LESSON(courseId, lessonId),
+      { cache: "no-store" },
+    );
+    return data;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.isUnauthorized) redirect("/login");
+      if (error.status === HTTP_FORBIDDEN)
+        redirect(`/dashboard/courses/${courseId}`);
+      if (error.status === HTTP_NOT_FOUND) notFound();
+    }
+    throw error;
+  }
+}
 
 export async function generateMetadata({
   params,
@@ -38,34 +80,7 @@ export default async function LessonPlayerPage({
   const { courseId, lessonId } = await params;
   const preview = isStaffRole(session.role);
 
-  // Retrieve token for fetch request
-  const cookieStore = await cookies();
-  const token = cookieStore.get("token")?.value;
-
-  const response = await fetch(
-    `${API_URL}/api/courses/${courseId}/lessons/${lessonId}`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      // Cache to prevent double hop latency, revalidate every hour or tag based.
-      // Staff preview what they have just edited, so they always get it fresh.
-      ...(preview
-        ? { cache: "no-store" as const }
-        : { next: { revalidate: 3600 } }),
-    },
-  );
-
-  if (response.status === 401) redirect("/login");
-  if (response.status === 403) redirect(`/dashboard/courses/${courseId}`);
-  if (response.status === 404) notFound();
-
-  const { data } = await response.json();
-
-  if (!data || !data.lesson) {
-    notFound();
-  }
-
+  const data = await getLesson(courseId, lessonId);
   const currentLesson = data.lesson;
   const nextLessonUrl = data.nextLessonId
     ? `/dashboard/courses/${courseId}/lessons/${data.nextLessonId}`
