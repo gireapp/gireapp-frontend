@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/accordion";
 import { EnrollButton } from "@/features/courses/enroll-button";
 import { CourseQuizList } from "@/features/quizzes/course-quiz-list";
+import { formatCourseLength } from "@/features/courses/course-length";
 import { API_PATHS } from "@gireapp/shared";
 import type { CourseDetail } from "@gireapp/shared";
 
@@ -150,7 +151,7 @@ export default async function CourseOverviewPage({
             </div>
             <div className="flex items-center gap-2 text-sm text-foreground font-medium">
               <Clock className="w-4 h-4 text-emerald-500" />~
-              {Math.round(totalMinutes / 60)}h {totalMinutes % 60}m Total Time
+              {formatCourseLength(totalMinutes)} Total Time
             </div>
           </div>
         </div>
@@ -311,7 +312,7 @@ export default async function CourseOverviewPage({
                                 variant="ghost"
                                 size="sm"
                                 asChild
-                                className="shrink-0 hidden sm:flex"
+                                className="shrink-0"
                               >
                                 <Link href={lessonUrl}>
                                   {isCompleted ? "Review" : "Start"}
