@@ -71,9 +71,7 @@ export async function registerAction(
 
   // Free-text fields are sanitized before validation; passwords are excluded —
   // altering them would silently change the credential. Email/guardianEmail/dateOfBirth
-  // are left to Zod's own format validation instead of sanitizeString, which would
-  // corrupt them (e.g. HTML-escaping the "@" is unnecessary and the date is a
-  // machine-produced <input type="date"> value, not free text).
+  // are left to Zod's own format validation: they are fixed formats, not free text.
   const raw = {
     name: sanitizeString(field("name")),
     email: field("email"),

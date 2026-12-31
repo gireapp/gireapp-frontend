@@ -4,15 +4,10 @@
 // ─────────────────────────────────────────────────
 
 import { describe, it, expect } from "vitest";
-import {
-  sanitizeString,
-  sanitizeRichText,
-  sanitizeObject,
-  detectThreats,
-} from "@/lib/sanitize";
+import { sanitizeString, sanitizeObject, detectThreats } from "@/lib/sanitize";
 
 describe("sanitizeString", () => {
-  it("should pass through clean strings unchanged (after entity encoding)", () => {
+  it("should pass through clean strings unchanged", () => {
     const input = "Hello World";
     expect(sanitizeString(input)).toBe("Hello World");
   });
@@ -21,17 +16,12 @@ describe("sanitizeString", () => {
     expect(sanitizeString("  hello  ")).toBe("hello");
   });
 
-  it("should escape HTML angle brackets", () => {
-    const input = "<b>bold</b>";
-    expect(sanitizeString(input)).not.toContain("<");
-    expect(sanitizeString(input)).not.toContain(">");
-  });
-
-  it("should escape double quotes", () => {
-    const input = 'He said "hello"';
-    expect(sanitizeString(input)).not.toContain('"');
-    expect(sanitizeString(input)).toContain("&quot;");
-  });
+  it.each(["Tobi O'Neil", "N'Golo", "5 > 3", 'He said "hello"', "<b>bold</b>"])(
+    "keeps %s exactly as typed",
+    (text) => {
+      expect(sanitizeString(text)).toBe(text);
+    },
+  );
 
   // ── SQL keywords are flagged, never deleted ──
   //
@@ -97,10 +87,10 @@ describe("sanitizeString", () => {
   });
 });
 
-describe("sanitizeRichText", () => {
+describe("sanitizeString on longer text", () => {
   it("should preserve markdown formatting", () => {
     const input = "# Hello\n**bold** and *italic*\n- list item";
-    const result = sanitizeRichText(input);
+    const result = sanitizeString(input);
     expect(result).toContain("# Hello");
     expect(result).toContain("**bold**");
     expect(result).toContain("*italic*");
@@ -108,13 +98,13 @@ describe("sanitizeRichText", () => {
 
   it("should still strip script tags from rich text", () => {
     const input = '# Title\n<script>alert("xss")</script>\nParagraph';
-    const result = sanitizeRichText(input);
+    const result = sanitizeString(input);
     expect(result.toLowerCase()).not.toContain("<script");
   });
 
   it("preserves SQL keywords so lesson prose about databases survives", () => {
     const input = "# Title\nSELECT * FROM users; DROP TABLE lessons;";
-    const result = sanitizeRichText(input);
+    const result = sanitizeString(input);
     expect(result.toLowerCase()).toContain("select");
     expect(result.toLowerCase()).toContain("drop");
   });
@@ -142,11 +132,11 @@ describe("sanitizeObject", () => {
     expect(result.items[1]).toBe("clean");
   });
 
-  it("should use rich text sanitizer for designated fields", () => {
+  it("should keep formatting while stripping scripts", () => {
     const input = {
       content: "# Title\n<script>x</script>\n**bold**",
     };
-    const result = sanitizeObject(input, ["content"]);
+    const result = sanitizeObject(input);
     expect(result.content).toContain("# Title");
     expect(result.content).toContain("**bold**");
     expect(result.content).not.toContain("<script");
