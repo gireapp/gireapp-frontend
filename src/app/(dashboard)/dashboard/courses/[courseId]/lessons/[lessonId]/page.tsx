@@ -11,7 +11,10 @@ import Link from "next/link";
 import { ArrowRight, LayoutList } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { CompleteLessonButton } from "@/features/courses/complete-lesson-button";
+import {
+  CompleteLessonButton,
+  NextLessonLink,
+} from "@/features/courses/complete-lesson-button";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -157,11 +160,14 @@ export default async function LessonPlayerPage({
       </div>
 
       {/* ── Bottom Actions ── */}
-      <div className="flex items-center justify-between pt-6 border-t border-border">
+      <div className="flex items-center justify-between gap-4 pt-6 border-t border-border">
         {preview ? (
-          <p className="text-sm text-muted-foreground">
-            Students mark the lesson complete here.
-          </p>
+          <div className="flex flex-col items-start gap-2">
+            {nextLessonUrl && <NextLessonLink href={nextLessonUrl} />}
+            <p className="text-sm text-muted-foreground">
+              Students mark the lesson complete here.
+            </p>
+          </div>
         ) : (
           <CompleteLessonButton
             courseId={courseId}
