@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────
 // GIREAPP — Input Sanitisation Utility (BE-SEC-005)
-// Strips SQL injection patterns, escapes XSS tags
+// Strips script payloads; flags (but does not rewrite) SQL-looking input
 // ─────────────────────────────────────────────────
 
 /**
@@ -57,57 +57,21 @@ const XSS_PATTERNS = [
 ];
 
 /**
- * Sanitise a single string value:
- * 1. Strip XSS patterns
- * 2. Escape XSS-relevant HTML entities
- * 3. Trim whitespace
+ * Strips XSS patterns and trims; everything else is kept as typed.
  *
- * SQL keywords are deliberately left intact — see `SQL_INJECTION_PATTERNS`.
+ * Nothing is HTML-escaped here, because React escapes text when it renders it.
+ * Escaping on the way in as well stored "O'Neil" as "O&#x27;Neil" and showed it
+ * that way. SQL keywords are left intact too, see `SQL_INJECTION_PATTERNS`.
  */
 export function sanitizeString(input: string): string {
-  let sanitized = input;
-
-  // Strip XSS patterns
-  for (const pattern of XSS_PATTERNS) {
-    sanitized = sanitized.replace(pattern, "");
-  }
-
-  // Escape remaining HTML entities that could be dangerous
-  sanitized = sanitized
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#x27;");
-
-  return sanitized.trim();
+  return XSS_PATTERNS.reduce(
+    (text, pattern) => text.replace(pattern, ""),
+    input,
+  ).trim();
 }
 
-/**
- * Sanitise a string but preserve basic markdown formatting.
- * Used for rich-text fields like lesson content and quiz explanations.
- * Strips XSS but keeps markdown-safe characters — and, like `sanitizeString`,
- * leaves SQL keywords alone so lesson prose about databases survives intact.
- */
-export function sanitizeRichText(input: string): string {
-  let sanitized = input;
-
-  // Strip only dangerous XSS patterns (keep markdown-safe HTML like <em>, <strong>)
-  for (const pattern of XSS_PATTERNS) {
-    sanitized = sanitized.replace(pattern, "");
-  }
-
-  return sanitized.trim();
-}
-
-/**
- * Recursively sanitise all string values in a JSON-like object.
- * Handles nested objects and arrays.
- * Fields listed in `richTextFields` use the markdown-safe sanitizer.
- */
-export function sanitizeObject<T>(
-  obj: T,
-  richTextFields: string[] = ["content", "explanation", "message"],
-): T {
+/** Sanitise every string in a JSON-like value, however deeply nested. */
+export function sanitizeObject<T>(obj: T): T {
   if (obj === null || obj === undefined) return obj;
 
   if (typeof obj === "string") {
@@ -115,19 +79,13 @@ export function sanitizeObject<T>(
   }
 
   if (Array.isArray(obj)) {
-    return obj.map((item) =>
-      sanitizeObject(item, richTextFields),
-    ) as unknown as T;
+    return obj.map((item) => sanitizeObject(item)) as unknown as T;
   }
 
   if (typeof obj === "object") {
     const sanitized: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
-      if (typeof value === "string" && richTextFields.includes(key)) {
-        sanitized[key] = sanitizeRichText(value);
-      } else {
-        sanitized[key] = sanitizeObject(value, richTextFields);
-      }
+      sanitized[key] = sanitizeObject(value);
     }
     return sanitized as T;
   }
