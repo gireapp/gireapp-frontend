@@ -3,6 +3,7 @@ import type {
   QuizDifficulty,
   SaveQuizRequest,
 } from "@gireapp/shared";
+import type { ImportedQuestion } from "@/features/admin/question-import";
 import { MAX_CHOICES, MIN_CHOICES } from "@gireapp/shared";
 
 /**
@@ -122,6 +123,36 @@ export function toSaveInput(
   };
 }
 
+function isBlankQuestion({ text, explanation, choices }: DraftQuestion) {
+  return (
+    text.trim() === "" &&
+    !explanation?.trim() &&
+    choices.every((choice) => choice.text.trim() === "")
+  );
+}
+
+/**
+ * A new quiz opens with one empty question. Leaving it in place would block
+ * publishing, and would push a full 100-question upload over the limit.
+ */
+export function appendQuestions(
+  existing: DraftQuestion[],
+  imported: ImportedQuestion[],
+): DraftQuestion[] {
+  return [
+    ...existing.filter((question) => !isBlankQuestion(question)),
+    ...imported.map((question) => ({
+      key: newKey("question"),
+      text: question.text,
+      explanation: question.explanation ?? null,
+      points: question.points,
+      choices: question.choices.map((choice) =>
+        newChoice(choice.text, choice.isCorrect),
+      ),
+    })),
+  ];
+}
+
 /** "A", "B", … — how the design labels answers. */
 export function choiceLetter(index: number): string {
   return String.fromCharCode("A".charCodeAt(0) + index);
@@ -138,6 +169,7 @@ export type DraftAction =
       value: QuizSettings[keyof QuizSettings];
     }
   | { type: "addQuestion" }
+  | { type: "importQuestions"; questions: ImportedQuestion[] }
   | { type: "duplicateQuestion"; index: number }
   | { type: "removeQuestion"; index: number }
   | { type: "setQuestionText"; index: number; text: string }
@@ -169,6 +201,12 @@ export function draftReducer(draft: QuizDraft, action: DraftAction): QuizDraft {
 
     case "addQuestion":
       return { ...draft, questions: [...draft.questions, newQuestion()] };
+
+    case "importQuestions":
+      return {
+        ...draft,
+        questions: appendQuestions(draft.questions, action.questions),
+      };
 
     case "duplicateQuestion": {
       const source = draft.questions[action.index];

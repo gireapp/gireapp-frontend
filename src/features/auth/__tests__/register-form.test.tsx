@@ -161,6 +161,21 @@ describe("RegisterForm — step 2 track picker", () => {
     expect(screen.getByText("Professional")).toBeInTheDocument();
   });
 
+  it("tags the tracks without content as coming soon, but keeps them selectable", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<RegisterForm />);
+    await completeStepOne(user);
+
+    const secondary = await screen.findByRole("button", { name: /Secondary/ });
+    const tertiary = screen.getByRole("button", { name: /Tertiary/ });
+    const professional = screen.getByRole("button", { name: /Professional/ });
+
+    expect(secondary).not.toHaveTextContent("Coming soon");
+    expect(tertiary).toHaveTextContent("Coming soon");
+    expect(professional).toHaveTextContent("Coming soon");
+    expect(tertiary).toBeEnabled();
+  });
+
   it("refuses to continue until a track is chosen", async () => {
     const user = userEvent.setup({ delay: null });
     render(<RegisterForm />);

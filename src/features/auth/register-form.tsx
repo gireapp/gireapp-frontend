@@ -10,6 +10,8 @@ import type { ApiResponse } from "@gireapp/shared";
 import { calculateAge, DEPARTMENTS } from "@gireapp/shared";
 import { toast } from "sonner";
 import { z } from "zod";
+import { isTrackComingSoon } from "@/lib/tracks";
+import { ComingSoonTag } from "@/components/shared/coming-soon-tag";
 
 const initialState: ApiResponse = { success: false };
 
@@ -793,8 +795,13 @@ export function RegisterForm() {
                     <Icon />
                   </span>
                   <div className="flex flex-col gap-2">
-                    <span className="text-[16px] lg:text-[20px] font-heading font-bold text-indigo-950 leading-none">
-                      {track.title}
+                    <span className="flex items-center gap-2">
+                      <span className="text-[16px] lg:text-[20px] font-heading font-bold text-indigo-950 leading-none">
+                        {track.title}
+                      </span>
+                      {isTrackComingSoon(track.academicLevel) && (
+                        <ComingSoonTag />
+                      )}
                     </span>
                     <span className="text-[14px] font-sans font-normal text-indigo-950 leading-none">
                       {track.description}
