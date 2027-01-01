@@ -8,7 +8,8 @@ import type {
   StartedQuiz,
 } from "@gireapp/shared";
 
-const { startMock, submitMock, toastMock } = vi.hoisted(() => ({
+const { startMock, submitMock, toastMock, refreshMock } = vi.hoisted(() => ({
+  refreshMock: vi.fn(),
   startMock: vi.fn(),
   submitMock: vi.fn(),
   toastMock: { success: vi.fn(), error: vi.fn() },
@@ -19,6 +20,9 @@ vi.mock("@/features/quizzes/actions", () => ({
   submitQuizAction: submitMock,
 }));
 vi.mock("sonner", () => ({ toast: toastMock }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: refreshMock }),
+}));
 
 import { QuizRunner } from "@/features/quizzes/quiz-runner";
 
@@ -229,12 +233,52 @@ describe("QuizRunner — taking the quiz", () => {
     await waitFor(() => expect(submitMock).toHaveBeenCalledTimes(1));
   });
 
+  it("locks the answers at zero and resends them until the connection returns", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    startMock.mockResolvedValue({ success: true, data: started(3000) });
+    submitMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    await startQuiz();
+
+    const pass = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+
+    await pass(4000);
+    expect(submitMock).toHaveBeenCalledTimes(1);
+    await pass(6000);
+    expect(submitMock).toHaveBeenCalledTimes(2);
+    expect(toastMock.error).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("Time is up");
+    expect(screen.getByRole("group")).toHaveProperty("disabled", true);
+
+    submitMock.mockResolvedValue({ success: true, data: RESULT });
+    await pass(6000);
+
+    expect(screen.getByText("You passed!")).toBeTruthy();
+  });
+
+  it("keeps the quiz open when a submit cannot reach the server", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    submitMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    await startQuiz();
+
+    await userEvent.click(screen.getByRole("button", { name: /Submit/ }));
+
+    await waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith(
+        expect.stringContaining("offline"),
+      ),
+    );
+    expect(screen.getByText("What is velocity?")).toBeTruthy();
+  });
+
   it("goes back to the intro when the server says time ran out", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     submitMock.mockResolvedValue({
       success: false,
       error: "Time ran out before these answers arrived.",
-      timeExpired: true,
+      attemptClosed: true,
     });
     await startQuiz();
 
