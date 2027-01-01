@@ -15,6 +15,8 @@ import { ACADEMIC_LEVELS, API_PATHS } from "@gireapp/shared";
 import type { AcademicLevel, CourseListItem } from "@gireapp/shared";
 import { TRACK_LABELS } from "@/features/admin/track-labels";
 import { cn } from "@/lib/utils";
+import { TrackComingSoon } from "@/features/dashboard/track-coming-soon";
+import { isTrackComingSoon } from "@/lib/tracks";
 
 export const metadata = {
   title: "Browse Courses | GIREAPP",
@@ -53,6 +55,10 @@ export default async function CoursesPage({
 
   // If onboarding is incomplete, redirect
   if (!preview && (!academicLevel || !department)) redirect("/onboarding");
+
+  if (!preview && academicLevel && isTrackComingSoon(academicLevel)) {
+    return <TrackComingSoon academicLevel={academicLevel} />;
+  }
 
   const { level } = await searchParams;
   const track = preview
